@@ -48,13 +48,33 @@
     background:linear-gradient(180deg,rgba(255,255,255,.42),transparent 52%);
     pointer-events:none;
   }
-  .logo span{
-    position:relative;z-index:2;line-height:1;
-    text-shadow:0 1px 1px rgba(255,255,255,.45), 0 2px 6px rgba(120,53,15,.35);
+  .logo span{position:relative;z-index:2;line-height:1;text-shadow:0 1px 1px rgba(255,255,255,.45), 0 2px 6px rgba(120,53,15,.35)}
+
+  .secicon{
+    width:56px;height:56px;border-radius:19px;flex:0 0 auto;position:relative;
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    background:linear-gradient(150deg,var(--c2),var(--c));
+    box-shadow:0 18px 34px -14px var(--c), 0 0 0 1px rgba(255,255,255,.35) inset, inset 0 -9px 16px rgba(0,0,0,.28);
   }
-  .titles{min-width:0}
-  h1{font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.6px;text-shadow:0 3px 18px rgba(20,6,60,.55)}
+  .secicon::after{
+    content:"";position:absolute;inset:0;border-radius:19px;z-index:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.42),transparent 54%);
+  }
+  .secicon svg{width:27px;height:27px;position:relative;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+
+  .titles{min-width:0;flex:1 1 auto}
+  h1{font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.6px;text-shadow:0 3px 18px rgba(20,6,60,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   header p{margin:5px 0 0;font-size:12.5px;color:var(--muted);letter-spacing:.2px}
+
+  .back{
+    flex:0 0 auto;width:42px;height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.26);
+    background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;
+    box-shadow:0 10px 22px -14px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.25);
+    transition:transform .14s ease, background .14s ease;
+  }
+  .back:active{transform:scale(.94);background:rgba(255,255,255,.2)}
+  .back svg{width:20px;height:20px}
 
   .hint{
     display:inline-block;font-size:11.5px;color:rgba(255,255,255,.78);
@@ -81,8 +101,7 @@
   }
   .card::before{
     content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-    background:
-      linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 52%);
+    background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 52%);
   }
   .card:nth-child(1){animation-delay:.02s}
   .card:nth-child(2){animation-delay:.09s}
@@ -101,8 +120,7 @@
     border:1px solid rgba(255,255,255,.40);
     color:#fff;
     box-shadow:0 8px 18px -10px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.55);
-    backdrop-filter:blur(6px);
-    -webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   }
   .tile::after{
     content:"";position:absolute;inset:0;border-radius:17px;pointer-events:none;
@@ -147,17 +165,8 @@
 </head>
 <body>
 <div class="app">
-  <header>
-    <div class="logo" aria-hidden="true"><span>ش</span></div>
-    <div class="titles">
-      <h1>شغلي</h1>
-      <p>كل شغلك في مكان واحد</p>
-    </div>
-  </header>
-  <main>
-    <span class="hint">اختار القسم</span>
-    <nav class="cards" id="cards" aria-label="أقسام شغلي"></nav>
-  </main>
+  <header id="hdr"></header>
+  <main id="main"></main>
   <footer>النسخة الأولى</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -170,30 +179,43 @@
     hotel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6.2c0-.8.5-1.5 1.3-1.8l6-2.1c.5-.2 1 0 1 .6V21"/><path d="M12.3 21V9h6.4c.7 0 1.3.6 1.3 1.3V21"/><path d="M2.5 21h19"/><path d="M7 8.2h2.2M7 12h2.2M7 15.8h2.2M15.3 12.5h2M15.3 16.3h2"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s7-6.1 7-11.2a7 7 0 1 0-14 0c0 5.1 7 11.2 7 11.2Z"/><circle cx="12" cy="10" r="2.6"/></svg>',
     briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12.5" rx="2.6"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3 12.5h18"/></svg>',
+    photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17.2l4.6-4.2c.8-.7 2-.7 2.8 0l3.1 2.8 2-1.8c.8-.7 2-.7 2.8 0L21 15.8"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 3.8 9.6 8l-1.9 1.9c-.3.3-.4.8-.2 1.2a13.6 13.6 0 0 0 5.4 5.4c.4.2.9.1 1.2-.2L16 14.4l4.2 2.4c.5.3.7.9.5 1.4l-.9 2c-.2.5-.8.8-1.3.8C10.1 21 3 13.9 3 5.5c0-.5.3-1.1.8-1.3l2-.9c.5-.2 1.1 0 1.4.5Z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h9M4 12h9M4 17.5h6"/><path d="m14.5 16.6 2 2 4-4.4"/></svg>',
+    calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.8" width="16" height="18.4" rx="3"/><path d="M8 7h8"/><path d="M8.4 12h.01M12 12h.01M15.6 12h.01M8.4 16.2h.01M12 16.2h.01M15.6 16.2h.01"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>'
   };
   var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+  var BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>';
 
-  var DEFAULT_SECTIONS = [
+  var HOME_SECTIONS = [
     { id:"essam",       name:"أستاذ عصام", c:"#059669", c2:"#34d399", cd:"#047857", icon:"person" },
-    { id:"marriottia",  name:"الماريوتية",  c:"#2563eb", c2:"#60a5fa", cd:"#1d4ed8", icon:"hotel" },
-    { id:"mohandessin", name:"المهندسين",   c:"#ea580c", c2:"#fbbf24", cd:"#c2410c", icon:"pin" },
-    { id:"company",     name:"الشركة",      c:"#7c3aed", c2:"#c084fc", cd:"#6d28d9", icon:"briefcase" },
-    { id:"other",       name:"أخرى",        c:"#94a3b8", c2:"#e2e8f0", cd:"#64748b", icon:"plus", add:true }
+    { id:"maryoutia",   name:"المريوطية",  c:"#2563eb", c2:"#60a5fa", cd:"#1d4ed8", icon:"hotel" },
+    { id:"mohandessin", name:"المهندسين",  c:"#ea580c", c2:"#fbbf24", cd:"#c2410c", icon:"pin" },
+    { id:"company",     name:"الشركة",     c:"#7c3aed", c2:"#c084fc", cd:"#6d28d9", icon:"briefcase" },
+    { id:"other",       name:"أخرى",       c:"#94a3b8", c2:"#e2e8f0", cd:"#64748b", icon:"plus", add:true }
+  ];
+
+  var SUB_SECTIONS = [
+    { id:"photos",   name:"صور",    c:"#db2777", c2:"#f472b6", cd:"#9d174d", icon:"photo" },
+    { id:"numbers",  name:"أرقام",  c:"#0891b2", c2:"#22d3ee", cd:"#0e7490", icon:"phone" },
+    { id:"tasks",    name:"مهام",   c:"#059669", c2:"#34d399", cd:"#047857", icon:"check" },
+    { id:"accounts", name:"حسابات", c:"#d97706", c2:"#fbbf24", cd:"#b45309", icon:"calc" },
+    { id:"other",    name:"أخرى",   c:"#94a3b8", c2:"#e2e8f0", cd:"#64748b", icon:"plus", add:true }
   ];
 
   var KEY = "shoghly.v1";
-  function load(){
+  function loadHome(){
     try{
       var raw = localStorage.getItem(KEY);
-      if(!raw) return DEFAULT_SECTIONS.slice();
+      if(!raw) return HOME_SECTIONS.slice();
       var saved = JSON.parse(raw);
-      if(!saved || !Array.isArray(saved.sections) || !saved.sections.length) return DEFAULT_SECTIONS.slice();
+      if(!saved || !Array.isArray(saved.sections) || !saved.sections.length) return HOME_SECTIONS.slice();
       return saved.sections;
-    }catch(e){ return DEFAULT_SECTIONS.slice(); }
+    }catch(e){ return HOME_SECTIONS.slice(); }
   }
-  function save(sections){
-    try{ localStorage.setItem(KEY, JSON.stringify({ sections: sections })); }catch(e){}
+  function saveHome(list){
+    try{ localStorage.setItem(KEY, JSON.stringify({ sections: list })); }catch(e){}
   }
 
   var toastEl = document.getElementById("toast");
@@ -205,38 +227,89 @@
     toastTimer = setTimeout(function(){ toastEl.classList.remove("on"); }, 2400);
   }
 
-  function escapeHtml(t){
+  function esc(t){
     return String(t).replace(/[&<>"']/g, function(ch){
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
     });
   }
 
-  function render(sections){
+  var home = loadHome();
+  saveHome(home);
+
+  function icon(name){ return ICONS[name] || ICONS.plus; }
+
+  function cardHTML(item, withChev){
+    return '<button type="button" class="card' + (item.add ? " add" : "") + '" data-id="' + esc(item.id) + '"' +
+      ' style="--c:' + (item.c || "#94a3b8") + ';--c2:' + (item.c2 || "#e2e8f0") + ';--cd:' + (item.cd || "#64748b") + '">' +
+      '<span class="tile" aria-hidden="true">' + icon(item.icon) + '</span>' +
+      '<span class="name">' + esc(item.name) + '</span>' +
+      (withChev && !item.add ? '<span class="chev" aria-hidden="true">' + CHEV + '</span>' : '') +
+      '</button>';
+  }
+
+  function renderHome(){
+    var hdr = document.getElementById("hdr");
+    hdr.innerHTML =
+      '<div class="logo" aria-hidden="true"><span>ش</span></div>' +
+      '<div class="titles"><h1>شغلي</h1><p>كل شغلك في مكان واحد</p></div>';
+    var main = document.getElementById("main");
+    main.innerHTML = '<span class="hint">اختار القسم</span><nav class="cards" id="cards" aria-label="أقسام شغلي"></nav>';
     var box = document.getElementById("cards");
-    box.innerHTML = "";
-    sections.forEach(function(s){
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "card" + (s.add ? " add" : "");
-      b.style.setProperty("--c", s.c || "#94a3b8");
-      b.style.setProperty("--c2", s.c2 || "#e2e8f0");
-      b.style.setProperty("--cd", s.cd || "#475569");
-      b.setAttribute("data-id", s.id);
-      b.innerHTML =
-        '<span class="tile" aria-hidden="true">' + (ICONS[s.icon] || ICONS.plus) + '</span>' +
-        '<span class="name">' + escapeHtml(s.name) + '</span>' +
-        (s.add ? "" : '<span class="chev" aria-hidden="true">' + CHEV + '</span>');
+    home.forEach(function(s){
+      var wrap = document.createElement("div");
+      wrap.innerHTML = cardHTML(s, true);
+      var b = wrap.firstChild;
       b.addEventListener("click", function(){
         if(s.add){ toast("الإضافة هتشتغل في الخطوة الجاية"); return; }
-        toast("قسم " + s.name + " هيتفتح في الخطوة الجاية");
+        location.hash = "#/s/" + encodeURIComponent(s.id);
       });
       box.appendChild(b);
     });
   }
 
-  var sections = load();
-  save(sections);
-  render(sections);
+  function renderSection(id){
+    var sec = null;
+    for(var i=0;i<home.length;i++){ if(home[i].id === id) sec = home[i]; }
+    if(!sec){ location.hash = "#/"; return; }
+    var hdr = document.getElementById("hdr");
+    hdr.innerHTML =
+      '<div class="secicon" aria-hidden="true" style="--c:' + (sec.c || "#94a3b8") + ';--c2:' + (sec.c2 || "#e2e8f0") + '">' + icon(sec.icon) + '</div>' +
+      '<div class="titles"><h1>' + esc(sec.name) + '</h1><p>شغلي</p></div>' +
+      '<button type="button" class="back" id="backBtn" aria-label="رجوع">' + BACK + '</button>';
+    document.getElementById("backBtn").addEventListener("click", goHome);
+
+    var main = document.getElementById("main");
+    main.innerHTML = '<span class="hint">اختار القسم اللي جوه</span><nav class="cards" id="cards" aria-label="أقسام ' + esc(sec.name) + '"></nav>';
+    var box = document.getElementById("cards");
+    SUB_SECTIONS.forEach(function(s){
+      var wrap = document.createElement("div");
+      wrap.innerHTML = cardHTML(s, false);
+      var b = wrap.firstChild;
+      b.addEventListener("click", function(){
+        toast(s.name + " هيتفتح في الخطوة الجاية");
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function goHome(){
+    if(location.hash && location.hash !== "#/" ){ history.back(); }
+    else { location.hash = "#/"; }
+  }
+
+  function route(){
+    var h = location.hash || "#/";
+    var m = h.match(/^#\/s\/(.+)$/);
+    if(m){
+      renderSection(decodeURIComponent(m[1]));
+    } else {
+      renderHome();
+    }
+    window.scrollTo(0,0);
+  }
+
+  window.addEventListener("hashchange", route);
+  route();
 })();
 </script>
 </body>
