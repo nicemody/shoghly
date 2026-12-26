@@ -39,14 +39,18 @@
   .logo{
     width:56px;height:56px;border-radius:19px;flex:0 0 auto;position:relative;
     background:linear-gradient(150deg,#fef3c7 0%,#fbbf24 45%,#f59e0b 78%,#d97706 100%);
-    color:#40230a;display:flex;align-items:center;justify-content:center;
-    font-size:28px;font-weight:800;
+    color:#2f1604;display:flex;align-items:center;justify-content:center;
+    font-size:30px;font-weight:800;
     box-shadow:0 18px 34px -12px rgba(245,158,11,.85), 0 0 0 1px rgba(255,255,255,.35) inset, inset 0 -9px 16px rgba(146,64,14,.35);
   }
   .logo::after{
-    content:"";position:absolute;inset:0;border-radius:19px;
-    background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 56%);
+    content:"";position:absolute;inset:0;border-radius:19px;z-index:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.42),transparent 52%);
     pointer-events:none;
+  }
+  .logo span{
+    position:relative;z-index:2;line-height:1;
+    text-shadow:0 1px 1px rgba(255,255,255,.45), 0 2px 6px rgba(120,53,15,.35);
   }
   .titles{min-width:0}
   h1{font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.6px;text-shadow:0 3px 18px rgba(20,6,60,.55)}
@@ -144,7 +148,7 @@
 <body>
 <div class="app">
   <header>
-    <div class="logo" aria-hidden="true">ش</div>
+    <div class="logo" aria-hidden="true"><span>ش</span></div>
     <div class="titles">
       <h1>شغلي</h1>
       <p>كل شغلك في مكان واحد</p>
