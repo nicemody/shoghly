@@ -204,7 +204,7 @@
     { id:"other",    name:"أخرى",   c:"#94a3b8", c2:"#e2e8f0", cd:"#64748b", icon:"plus", add:true }
   ];
 
-  var KEY = "shoghly.v1";
+  var KEY = "shoghly.v2";
   function loadHome(){
     try{
       var raw = localStorage.getItem(KEY);
@@ -234,7 +234,6 @@
   }
 
   var home = loadHome();
-  saveHome(home);
 
   function icon(name){ return ICONS[name] || ICONS.plus; }
 
