@@ -213,6 +213,7 @@
     return {sections:HOME_SECTIONS.slice(),data:{}};
   }
   var state = load();
+  try{ migratePhotos(); }catch(e){}
   function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){ toast("مساحة التخزين على الجهاز امتلأت"); } }
   function dataOf(secId){
     if(!state.data[secId]) state.data[secId]=blank();
@@ -227,6 +228,86 @@
   function secById(id){ for(var i=0;i<state.sections.length;i++) if(state.sections[i].id===id) return state.sections[i]; return null; }
   function tabById(id){ for(var i=0;i<TABS.length;i++) if(TABS[i].id===id) return TABS[i]; return null; }
   function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+  /* ---------- photo storage: IndexedDB (بيتحمل عشرات الصور) ---------- */
+  var PH_BLANK="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  var photoCache={};
+  var dbp=null;
+  function idbOpen(){
+    if(dbp) return dbp;
+    dbp=new Promise(function(res,rej){
+      if(!window.indexedDB){ rej(new Error("no idb")); return; }
+      var r=indexedDB.open("shoghly-db",1);
+      r.onupgradeneeded=function(){ var db=r.result; if(!db.objectStoreNames.contains("photos")) db.createObjectStore("photos"); };
+      r.onsuccess=function(){ res(r.result); };
+      r.onerror=function(){ rej(r.error||new Error("idb open")); };
+    });
+    return dbp;
+  }
+  function idbPut(id,val){
+    return idbOpen().then(function(db){
+      return new Promise(function(res,rej){
+        var t=db.transaction("photos","readwrite");
+        t.objectStore("photos").put(val,id);
+        t.oncomplete=function(){ res(true); }; t.onerror=function(){ rej(t.error); };
+      });
+    });
+  }
+  function idbGet(id){
+    return idbOpen().then(function(db){
+      return new Promise(function(res,rej){
+        var t=db.transaction("photos","readonly"), rq=t.objectStore("photos").get(id);
+        rq.onsuccess=function(){ res(rq.result||null); }; rq.onerror=function(){ rej(rq.error); };
+      });
+    });
+  }
+  function idbDel(id){
+    return idbOpen().then(function(db){
+      return new Promise(function(res,rej){
+        var t=db.transaction("photos","readwrite");
+        t.objectStore("photos").delete(id);
+        t.oncomplete=function(){ res(true); }; t.onerror=function(){ rej(t.error); };
+      });
+    }).catch(function(){});
+  }
+  function photoSrc(id){
+    if(photoCache[id]) return Promise.resolve(photoCache[id]);
+    var legacy=null;
+    for(var s in state.data){
+      var arr=state.data[s]&&state.data[s].photos;
+      if(!arr) continue;
+      for(var i=0;i<arr.length;i++) if(arr[i].id===id && arr[i].src) legacy=arr[i].src;
+    }
+    if(legacy){ photoCache[id]=legacy; return Promise.resolve(legacy); }
+    return idbGet(id).then(function(v){ if(v) photoCache[id]=v; return v; }).catch(function(){ return null; });
+  }
+  function migratePhotos(){
+    var moved=0;
+    for(var s in state.data){
+      var arr=state.data[s]&&state.data[s].photos;
+      if(!arr) continue;
+      for(var i=0;i<arr.length;i++){
+        var p=arr[i];
+        if(p && p.src){
+          (function(pp){
+            idbPut(pp.id, pp.src).then(function(){ delete pp.src; moved++; save(); }).catch(function(){});
+          })(p);
+        }
+      }
+    }
+    return moved;
+  }
+
+  /* ---------- كل خانات الكتابة من غير تصحيح تلقائي ---------- */
+  function noSpell(root){
+    var r=root||document;
+    var els=r.querySelectorAll("input,textarea,[contenteditable]");
+    for(var i=0;i<els.length;i++){
+      els[i].setAttribute("spellcheck","false");
+      els[i].setAttribute("autocorrect","off");
+      els[i].setAttribute("autocapitalize","off");
+    }
+  }
   function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
   function num(n){ var v=Number(n)||0; return v.toLocaleString("ar-EG",{maximumFractionDigits:2}); }
   function today(){ try{ return new Date().toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return new Date().toLocaleDateString(); } }
@@ -301,11 +382,17 @@
     }else{
       html+='<div class="thumbs">';
       d.photos.forEach(function(p){
-        html+='<div class="thumb" data-act="photo-open" data-id="'+p.id+'"><img src="'+p.src+'" alt="'+esc(p.cap)+'"><div class="cap"><div class="c1">'+esc(p.cap||"بدون وصف")+'</div><div class="c2">'+esc(p.date)+'</div></div></div>';
+        html+='<div class="thumb" data-act="photo-open" data-id="'+p.id+'"><img data-ph="'+p.id+'" src="'+PH_BLANK+'" alt="'+esc(p.cap)+'"><div class="cap"><div class="c1">'+esc(p.cap||"بدون وصف")+'</div><div class="c2">'+esc(p.date)+'</div></div></div>';
       });
       html+='</div>';
     }
     main.innerHTML=html;
+    var imgs=main.querySelectorAll("img[data-ph]");
+    for(var i=0;i<imgs.length;i++){
+      (function(im){
+        photoSrc(im.getAttribute("data-ph")).then(function(src){ if(src) im.src=src; });
+      })(imgs[i]);
+    }
   }
 
   function viewNumbers(secId,tab){
@@ -371,7 +458,7 @@
 
   function viewNotes(secId,tab){
     var d=dataOf(secId);
-    main.innerHTML='<textarea class="notes" id="notesBox" placeholder="اكتب أي ملاحظات حرة هنا…">'+esc(d.notes)+'</textarea><div class="saved" id="savedTip">بيتحفظ لوحده على الجهاز</div>';
+    main.innerHTML='<textarea class="notes" id="notesBox" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="اكتب أي ملاحظات حرة هنا…">'+esc(d.notes)+'</textarea><div class="saved" id="savedTip">بيتحفظ لوحده على الجهاز</div>';
     var box=document.getElementById("notesBox"), tip=document.getElementById("savedTip"), tmr=null;
     box.addEventListener("input",function(){
       clearTimeout(tmr);
@@ -385,6 +472,7 @@
   function closeSheet(){ sheetwrap.classList.remove("on"); sheet.innerHTML=""; }
   function openSheet(html, after){
     sheet.innerHTML=html;
+    noSpell(sheet);
     sheetwrap.classList.add("on");
     if(after) after();
   }
@@ -444,6 +532,7 @@
     if(act==="photo-del"){
       var pid=document.getElementById("viewer").getAttribute("data-id");
       d.photos=d.photos.filter(function(x){return x.id!==pid;});
+      delete photoCache[pid]; idbDel(pid);
       save(); closeViewer(); renderTab(secId,tabId); toast("الصورة اتمسحت"); return;
     }
     if(act==="number-del"){
@@ -482,8 +571,15 @@
         var file=f.files[0];
         toast("بنجهّز الصورة…");
         shrinkImage(file, function(src){
-          d.photos.unshift({id:uid(), src:src, cap:cap, date:today()});
-          save(); closeSheet(); renderTab(secId,tabId); toast("الصورة اتضافت");
+          var nid=uid();
+          photoCache[nid]=src;
+          idbPut(nid, src).then(function(){
+            d.photos.unshift({id:nid, cap:cap, date:today()});
+            save(); closeSheet(); renderTab(secId,tabId); toast("الصورة اتضافت");
+          }).catch(function(){
+            d.photos.unshift({id:nid, src:src, cap:cap, date:today()});
+            save(); closeSheet(); renderTab(secId,tabId); toast("الصورة اتضافت");
+          });
         });
         return;
       }
@@ -535,13 +631,13 @@
     reader.onload=function(){
       var img=new Image();
       img.onload=function(){
-        var max=1100, w=img.width, h=img.height;
+        var max=1280, w=img.width, h=img.height;
         var k=Math.min(1, max/Math.max(w,h));
         var c=document.createElement("canvas");
         c.width=Math.round(w*k); c.height=Math.round(h*k);
         c.getContext("2d").drawImage(img,0,0,c.width,c.height);
         var out;
-        try{ out=c.toDataURL("image/jpeg",0.72); }catch(e){ out=reader.result; }
+        try{ out=c.toDataURL("image/jpeg",0.8); }catch(e){ out=reader.result; }
         cb(out);
       };
       img.onerror=function(){ cb(reader.result); };
@@ -553,10 +649,11 @@
   var viewer=document.getElementById("viewer");
   function openViewer(p){
     viewer.setAttribute("data-id",p.id);
-    viewer.innerHTML='<img src="'+p.src+'" alt="'+esc(p.cap)+'"><div class="vcap">'+esc(p.cap||"بدون وصف")+'</div><div class="vdate">'+esc(p.date)+'</div>'+
+    viewer.innerHTML='<img id="vimg" src="'+PH_BLANK+'" alt="'+esc(p.cap)+'"><div class="vcap">'+esc(p.cap||"بدون وصف")+'</div><div class="vdate">'+esc(p.date)+'</div>'+
       '<button type="button" class="btn ghost vclose" data-act="viewer-close">رجوع</button>'+
       '<button type="button" class="btn ghost" data-act="photo-del" style="background:rgba(244,63,94,.28);border-color:rgba(244,63,94,.5)">مسح الصورة</button>';
     viewer.classList.add("on");
+    photoSrc(p.id).then(function(src){ var im=document.getElementById("vimg"); if(im&&src) im.src=src; });
   }
   function closeViewer(){ viewer.classList.remove("on"); viewer.innerHTML=""; }
 
